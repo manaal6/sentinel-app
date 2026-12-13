@@ -18,14 +18,16 @@ services:
         value: "true"
       - key: FACE_ENGINE
         value: stub
+      - key: MEDIA_STORAGE
+        value: db
       - key: JWT_SECRET
         generateValue: true
       - key: SEED_OWNER_EMAIL
         value: owner@example.com
       - key: SEED_OWNER_PASSWORD
-        value: changeme123
+        sync: false
       - key: DEVICE_API_KEY
-        value: dev-device-key
+        sync: false
       - key: CORS_ORIGINS
         value: https://sentinel-m6-console.onrender.com,https://sentinel-m6-mobile.onrender.com
 

@@ -5,7 +5,7 @@ import io
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from ..audit import log_audit
@@ -13,7 +13,7 @@ from ..database import get_db
 from ..deps import get_current_user, require_owner
 from ..models import Event, User
 from ..schemas import EventLabelUpdate, EventOut, EventStats
-from ..storage import delete_media, resolve_media
+from ..storage import delete_media, media_response
 
 router = APIRouter(prefix="/api/v1/events", tags=["events"])
 
@@ -161,19 +161,11 @@ def get_event_photo(
     event_id: int,
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
-) -> FileResponse:
+) -> Response:
     event = db.get(Event, event_id)
     if event is None or not event.photo_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    try:
-        path = resolve_media(event.photo_path)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found"
-        ) from None
-    if not path.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    return FileResponse(path, media_type="image/jpeg", filename=path.name)
+    return media_response(event.photo_path)
 
 
 @router.patch("/{event_id}", response_model=EventOut)

@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     default_device_id: str = "sentinel-01"
 
     media_dir: str = "media"
+    media_storage: str = "disk"  # disk | db
 
     face_engine: str = "auto"  # auto | real | stub
     face_tolerance: float = 0.5

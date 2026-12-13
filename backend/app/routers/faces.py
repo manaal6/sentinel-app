@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from fastapi import (
     APIRouter,
@@ -14,7 +13,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -24,19 +23,10 @@ from ..deps import get_current_user, require_owner, verify_device_key
 from ..face_engine import FaceError, compute_encoding
 from ..models import Face, User
 from ..schemas import FaceEnrollResponse, FaceOut
-from ..storage import delete_media, resolve_media, save_face_image
+from ..storage import delete_media, media_response, save_face_image
 from ..ws import manager
 
 router = APIRouter(prefix="/api/v1/faces", tags=["faces"])
-
-
-def _media_type(path: Path) -> str:
-    try:
-        with path.open("rb") as handle:
-            head = handle.read(8)
-    except OSError:
-        return "image/jpeg"
-    return "image/png" if head.startswith(b"\x89PNG") else "image/jpeg"
 
 
 @router.get("", response_model=list[FaceOut])
@@ -88,19 +78,11 @@ def get_face_photo(
     face_id: int,
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
-) -> FileResponse:
+) -> Response:
     face = db.get(Face, face_id)
     if face is None or not face.image_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    try:
-        path = resolve_media(face.image_path)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found"
-        ) from None
-    if not path.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    return FileResponse(path, media_type=_media_type(path), filename=path.name)
+    return media_response(face.image_path)
 
 
 @router.delete("/{face_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

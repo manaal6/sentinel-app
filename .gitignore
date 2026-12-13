@@ -1,0 +1,17 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+dist-web/
+.expo/
+android/
+ios/
+.env
+.env.*
+*.db
+media/
+hs_err_pid*.log
+*.log

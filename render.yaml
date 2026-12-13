@@ -1,0 +1,62 @@
+services:
+  - type: web
+    name: sentinel-m6-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:///./sentinel.db
+      - key: AUTO_CREATE_DB
+        value: "true"
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: FACE_ENGINE
+        value: stub
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_OWNER_EMAIL
+        value: owner@example.com
+      - key: SEED_OWNER_PASSWORD
+        value: changeme123
+      - key: DEVICE_API_KEY
+        value: dev-device-key
+      - key: CORS_ORIGINS
+        value: https://sentinel-m6-console.onrender.com,https://sentinel-m6-mobile.onrender.com
+
+  - type: web
+    name: sentinel-m6-console
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE
+        value: https://sentinel-m6-api.onrender.com
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+  - type: web
+    name: sentinel-m6-mobile
+    runtime: static
+    rootDir: mobile
+    buildCommand: npm ci && npx expo export --platform web --output-dir dist
+    staticPublishPath: dist
+    envVars:
+      - key: EXPO_PUBLIC_API_URL
+        value: https://sentinel-m6-api.onrender.com
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

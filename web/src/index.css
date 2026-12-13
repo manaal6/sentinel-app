@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --raised: #eef2f7;
+  --line: #e2e8f0;
+  --text: #0b1220;
+  --muted: #46536b;
+  --subtle: #7c8aa3;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0f1b2d;
+  --surface: #16263d;
+  --raised: #1e3350;
+  --line: #1e3350;
+  --text: #e6edf6;
+  --muted: #a9b7c9;
+  --subtle: #7c8aa3;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background: rgba(25, 195, 177, 0.28);
+  }
+
+  :focus-visible {
+    outline: 2px solid #19c3b1;
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 999px;
+    border: 3px solid var(--bg);
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field {
+    @apply h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-text placeholder:text-subtle;
+  }
+
+  .field:focus {
+    @apply border-teal-500 outline-none;
+    box-shadow: 0 0 0 1px #19c3b1;
+  }
+
+  .label {
+    @apply text-xs font-semibold uppercase tracking-[0.04em] text-muted;
+  }
+
+  .hairline {
+    @apply border-line;
+  }
+
+  .table-row {
+    @apply border-b border-line last:border-0;
+  }
+
+  .mono {
+    @apply font-mono text-[13px];
+  }
+}
+
+dialog::backdrop {
+  background: rgba(11, 18, 32, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

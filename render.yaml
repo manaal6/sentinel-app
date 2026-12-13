@@ -11,7 +11,7 @@ services:
       - key: ENV
         value: production
       - key: DATABASE_URL
-        value: sqlite:///./sentinel.db
+        sync: false
       - key: AUTO_CREATE_DB
         value: "true"
       - key: SEED_ON_STARTUP

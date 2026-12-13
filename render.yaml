@@ -23,7 +23,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: SEED_OWNER_EMAIL
-        value: owner@example.com
+        value: manaalpervaiz6@gmail.com
       - key: SEED_OWNER_PASSWORD
         sync: false
       - key: DEVICE_API_KEY

@@ -67,6 +67,42 @@ def _stub_result() -> tuple[str, str | None, float | None]:
     return RESULT_KNOWN, raw, 0.0
 
 
+def _haar_locations(image_bytes: bytes) -> list[tuple[int, int, int, int]]:
+    """Detect faces with OpenCV Haar (robust in dim/low-light frames).
+
+    Returns (top, right, bottom, left) boxes. Empty when cv2 is unavailable
+    or no face is found, so callers can fall back to dlib's HOG detector.
+    """
+    try:
+        import cv2  # type: ignore
+        import numpy as np  # type: ignore
+    except Exception:
+        return []
+
+    arr = np.frombuffer(image_bytes, dtype=np.uint8)
+    bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if bgr is None:
+        return []
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    enhanced = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
+    cascade = cv2.CascadeClassifier(
+        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+    )
+    if cascade.empty():
+        return []
+
+    boxes: list[tuple[int, int, int, int]] = []
+    for img in (enhanced, gray):
+        faces = cascade.detectMultiScale(
+            img, scaleFactor=1.1, minNeighbors=4, minSize=(36, 36)
+        )
+        if len(faces):
+            for (x, y, w, h) in faces:
+                boxes.append((int(y), int(x + w), int(y + h), int(x)))
+            break
+    return boxes
+
+
 def _load_enrolled(db: Session) -> tuple[list[str], list[list[float]]]:
     names: list[str] = []
     encodings: list[list[float]] = []
@@ -91,8 +127,8 @@ def recognize(db: Session, image_bytes: bytes) -> tuple[str, str | None, float |
 
     try:
         image = face_recognition.load_image_file(io.BytesIO(image_bytes))
-        locations = face_recognition.face_locations(image)
-        encodings = face_recognition.face_encodings(image, locations)
+        locations = _haar_locations(image_bytes) or face_recognition.face_locations(image)
+        encodings = face_recognition.face_encodings(image, locations) if locations else []
     except Exception as exc:
         raise FaceError(f"could not decode image: {exc}") from exc
 
@@ -125,7 +161,8 @@ def compute_encoding(image_bytes: bytes) -> list[float]:
 
     try:
         image = face_recognition.load_image_file(io.BytesIO(image_bytes))
-        encodings = face_recognition.face_encodings(image)
+        locations = _haar_locations(image_bytes) or face_recognition.face_locations(image)
+        encodings = face_recognition.face_encodings(image, locations) if locations else []
     except Exception as exc:
         raise FaceError(f"could not decode image: {exc}") from exc
 

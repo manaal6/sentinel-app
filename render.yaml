@@ -17,7 +17,7 @@ services:
       - key: SEED_ON_STARTUP
         value: "true"
       - key: FACE_ENGINE
-        value: stub
+        value: real
       - key: MEDIA_STORAGE
         value: db
       - key: JWT_SECRET

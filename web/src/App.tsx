@@ -8,8 +8,6 @@ import Dashboard from "./pages/Dashboard";
 import Events from "./pages/Events";
 import Faces from "./pages/Faces";
 import Login from "./pages/Login";
-import TestResults from "./pages/TestResults";
-import Users from "./pages/Users";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,12 +28,6 @@ function RequireAuth() {
   return <Outlet />;
 }
 
-function OwnerOnly() {
-  const { isOwner } = useAuth();
-  if (!isOwner) return <Navigate to="/" replace />;
-  return <Outlet />;
-}
-
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -49,10 +41,6 @@ export default function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="events" element={<Events />} />
                   <Route path="faces" element={<Faces />} />
-                  <Route path="test-results" element={<TestResults />} />
-                  <Route element={<OwnerOnly />}>
-                    <Route path="users" element={<Users />} />
-                  </Route>
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
               </Route>

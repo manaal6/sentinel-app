@@ -34,18 +34,12 @@ import { useLive } from "../hooks/useLive";
 import { api } from "../lib/api";
 import { errorText } from "../lib/errors";
 import {
-  formatHeap,
   formatPkt,
   formatPktShort,
   formatUptime,
   relativeTime,
 } from "../lib/format";
-import type { CommandName, EventStatsRow, HealthPoint } from "../lib/types";
-
-const weekday = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Karachi",
-  weekday: "short",
-});
+import type { CommandName } from "../lib/types";
 
 function errMessage(error: unknown): string {
   return errorText(error);
@@ -91,119 +85,6 @@ function CountLink({
   );
 }
 
-function RssiSpark({ points }: { points: HealthPoint[] }) {
-  const values = points.map((point) => point.rssi).filter((value): value is number => value !== null);
-  if (values.length < 2) {
-    return <p className="text-sm text-muted">Waiting for heartbeats from the device.</p>;
-  }
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const span = Math.max(1, high - low);
-  const width = 240;
-  const height = 56;
-  const pad = 4;
-  const step = (width - pad * 2) / (values.length - 1);
-  const polyline = values
-    .map((value, index) => `${pad + index * step},${pad + ((high - value) / span) * (height - pad * 2)}`)
-    .join(" ");
-  const latest = values[values.length - 1];
-
-  return (
-    <div>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-14 w-full"
-        role="img"
-        aria-label={`RSSI over ${values.length} heartbeats, between ${low} and ${high} dBm`}
-      >
-        <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="var(--line)" />
-        <polyline
-          points={polyline}
-          fill="none"
-          stroke="#19C3B1"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="mt-2 flex justify-between text-xs text-muted">
-        <span className="num">min {low} dBm</span>
-        <span className="num">now {latest} dBm</span>
-        <span className="num">max {high} dBm</span>
-      </div>
-    </div>
-  );
-}
-
-function TrendBars({ rows }: { rows: EventStatsRow[] }) {
-  const maxTotal = Math.max(1, ...rows.map((row) => row.total));
-  const summary = rows
-    .map((row) => `${weekday.format(new Date(`${row.date}T00:00:00Z`))}: ${row.known} known, ${row.unknown} unknown, ${row.noface} no face`)
-    .join("; ");
-
-  const totalAll = rows.reduce((sum, row) => sum + row.total, 0);
-  return (
-    <div>
-      <div className="relative">
-        {totalAll === 0 ? (
-          <p className="absolute inset-x-0 top-10 text-center text-sm text-subtle">
-            No verifications in the last 7 days.
-          </p>
-        ) : null}
-        <div
-          className="flex h-40 items-end gap-2"
-          role="img"
-          aria-label={`Last seven days of verifications. ${summary}`}
-        >
-        {rows.map((row) => {
-          const heightPct = row.total > 0 ? (row.total / maxTotal) * 100 : 0;
-          return (
-            <div key={row.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-              <div
-                className="flex w-full max-w-9 flex-col-reverse overflow-hidden rounded-sm"
-                style={{ height: `${heightPct}%`, minHeight: row.total > 0 ? 3 : 1 }}
-                title={`${row.date}: ${row.known} known, ${row.unknown} unknown, ${row.noface} no face`}
-              >
-                {row.known > 0 ? (
-                  <div className="w-full bg-ok" style={{ height: `${(row.known / row.total) * 100}%` }} />
-                ) : null}
-                {row.noface > 0 ? (
-                  <div
-                    className="w-full bg-warn"
-                    style={{ height: `${(row.noface / row.total) * 100}%` }}
-                  />
-                ) : null}
-                {row.unknown > 0 ? (
-                  <div
-                    className="w-full bg-alarm"
-                    style={{ height: `${(row.unknown / row.total) * 100}%` }}
-                  />
-                ) : null}
-                {row.total === 0 ? <div className="w-full bg-line" /> : null}
-              </div>
-              <span className="text-[10px] text-subtle">
-                {weekday.format(new Date(`${row.date}T00:00:00Z`))}
-              </span>
-            </div>
-          );
-        })}
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" /> Known
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-alarm" aria-hidden="true" /> Unknown
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-warn" aria-hidden="true" /> No face
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export default function Dashboard() {
   const { isOwner } = useAuth();
   const { heartbeat } = useLive();
@@ -215,17 +96,12 @@ export default function Dashboard() {
     refetchInterval: 15_000,
   });
   const statsQuery = useQuery({
-    queryKey: ["events", "stats", 7],
-    queryFn: () => api.eventStats(7),
+    queryKey: ["events", "stats", 1],
+    queryFn: () => api.eventStats(1),
   });
   const recentQuery = useQuery({
     queryKey: ["events", "recent"],
     queryFn: () => api.events({ limit: 8 }),
-  });
-  const healthQuery = useQuery({
-    queryKey: ["device", "health", 24],
-    queryFn: () => api.deviceHealth(24),
-    refetchInterval: 60_000,
   });
 
   const [busyCommand, setBusyCommand] = useState<CommandName | null>(null);
@@ -236,14 +112,11 @@ export default function Dashboard() {
   const status = statusQuery.data;
   const stats = statsQuery.data ?? [];
   const today = stats.length > 0 ? stats[stats.length - 1] : undefined;
-  const health = healthQuery.data ?? [];
-  const latestHeap = [...health].reverse().find((point) => point.free_heap !== null)?.free_heap ?? status?.free_heap ?? null;
 
   const refreshAll = () => {
     void statusQuery.refetch();
     void statsQuery.refetch();
     void recentQuery.refetch();
-    void healthQuery.refetch();
   };
 
   const sendCommand = async (command: CommandName) => {
@@ -287,7 +160,7 @@ export default function Dashboard() {
     <div className="space-y-5">
       <PageHeader
         title="Overview"
-        description="Live unit state, verification counts, and the newest events. Alarm logic stays on the STM32; recognition runs on the backend."
+        description="Live unit state, today's verifications, and the newest events. Motion on the camera triggers a capture while armed; recognition runs on the backend and alarm logic stays on the STM32."
         actions={
           <Button
             variant="secondary"
@@ -395,9 +268,8 @@ export default function Dashboard() {
             <ErrorState message={deviceError} onRetry={() => void statusQuery.refetch()} />
           ) : status ? (
             <div className="p-5">
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4">
                 <Metric label="Last signal" value={status.rssi === null ? "—" : `${status.rssi} dBm`} mono />
-                <Metric label="Free heap" value={formatHeap(latestHeap)} mono />
                 <Metric label="Uptime" value={formatUptime(status.uptime_s)} />
                 <Metric label="Firmware" value={status.firmware ?? "—"} mono />
                 <Metric label="Enrolled faces" value={String(status.enrolled_count)} />
@@ -467,64 +339,35 @@ export default function Dashboard() {
           ) : null}
         </Card>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader title="Today" hint="Verification outcomes for the latest day" />
-            <div className="grid gap-2.5 p-4 sm:grid-cols-3">
-              <CountLink
-                to="/events?result=KNOWN"
-                label="Known"
-                value={today?.known ?? 0}
-                icon={CheckCircle2}
-                className="border-ok/30 bg-ok/10 text-ok"
-              />
-              <CountLink
-                to="/events?result=UNKNOWN"
-                label="Unknown"
-                value={today?.unknown ?? 0}
-                icon={ShieldAlert}
-                className="border-alarm/30 bg-alarm/10 text-alarm"
-              />
-              <CountLink
-                to="/events?result=NOFACE"
-                label="No face"
-                value={today?.noface ?? 0}
-                icon={ScanFace}
-                className="border-warn/30 bg-warn/10 text-warn"
-              />
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Radio & memory" hint="Heartbeats over the last 24 hours" />
-            <div className="p-5">
-              {healthQuery.isLoading ? (
-                <Skeleton className="h-24 w-full" />
-              ) : healthQuery.isError ? (
-                <ErrorState message={errMessage(healthQuery.error)} onRetry={() => void healthQuery.refetch()} />
-              ) : (
-                <RssiSpark points={health} />
-              )}
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
-          <CardHeader title="7-day activity" hint="Known, unknown, and no-face verifications" />
-          <div className="p-5">
-            {statsQuery.isLoading ? (
-              <Skeleton className="h-40 w-full" />
-            ) : statsQuery.isError ? (
-              <ErrorState message={errMessage(statsQuery.error)} onRetry={() => void statsQuery.refetch()} />
-            ) : (
-              <TrendBars rows={stats} />
-            )}
+          <CardHeader title="Today" hint="Verification outcomes for today" />
+          <div className="grid gap-2.5 p-4 sm:grid-cols-3 xl:grid-cols-1">
+            <CountLink
+              to="/events?result=KNOWN"
+              label="Known"
+              value={today?.known ?? 0}
+              icon={CheckCircle2}
+              className="border-ok/30 bg-ok/10 text-ok"
+            />
+            <CountLink
+              to="/events?result=UNKNOWN"
+              label="Unknown"
+              value={today?.unknown ?? 0}
+              icon={ShieldAlert}
+              className="border-alarm/30 bg-alarm/10 text-alarm"
+            />
+            <CountLink
+              to="/events?result=NOFACE"
+              label="No face"
+              value={today?.noface ?? 0}
+              icon={ScanFace}
+              className="border-warn/30 bg-warn/10 text-warn"
+            />
           </div>
         </Card>
+      </div>
 
-        <Card>
+      <Card>
           <CardHeader
             title="Recent events"
             hint="Newest verifications"
@@ -577,11 +420,10 @@ export default function Dashboard() {
             <EmptyState
               icon={Activity}
               title="No events yet"
-              description="Events appear when a face check is triggered from device control. Show a face to the camera to test the unit."
+              description="Events appear when the camera detects motion while armed, or when you press Capture now. Show a face to the camera to test the unit."
             />
           )}
-        </Card>
-      </div>
+      </Card>
 
       <ConfirmDialog
         open={clearOpen}

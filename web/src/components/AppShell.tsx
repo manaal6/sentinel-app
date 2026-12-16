@@ -1,13 +1,11 @@
 import clsx from "clsx";
 import {
   Activity,
-  FlaskConical,
   Gauge,
   LogOut,
   Moon,
   ScanFace,
   Sun,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
@@ -30,8 +28,6 @@ const NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: Gauge, end: true },
   { to: "/events", label: "Events", icon: Activity },
   { to: "/faces", label: "Faces", icon: ScanFace },
-  { to: "/test-results", label: "Accuracy", icon: FlaskConical },
-  { to: "/users", label: "Team", icon: Users, ownerOnly: true },
 ];
 
 function BrandMark({ className }: { className?: string }) {

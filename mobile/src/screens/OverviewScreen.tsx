@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { AuthImage } from "../components/AuthImage";
 import {
@@ -203,6 +203,35 @@ export default function OverviewScreen() {
 
         <Card style={{ marginHorizontal: space(4), marginBottom: space(3) }}>
           <CardHeader
+            title="Live camera"
+            hint={device?.local_ip ? `Camera at ${device.local_ip}` : "Camera address not reported yet"}
+          />
+          <Divider />
+          <View style={{ padding: space(4), gap: space(3) }}>
+            {device?.local_ip ? (
+              <>
+                <Body muted style={{ fontSize: 13 }}>
+                  Opens the camera page on this phone (same Wi-Fi) to watch the live stream and
+                  adjust brightness, contrast, and saturation.
+                </Body>
+                <Button
+                  label="Watch live camera"
+                  variant="primary"
+                  icon="videocam"
+                  onPress={() => void Linking.openURL(`http://${device.local_ip}/`)}
+                />
+              </>
+            ) : (
+              <Body muted style={{ fontSize: 13 }}>
+                The camera reports its address every 30 seconds. If it never appears, the ESP32
+                needs the updated firmware.
+              </Body>
+            )}
+          </View>
+        </Card>
+
+        <Card style={{ marginHorizontal: space(4), marginBottom: space(3) }}>
+          <CardHeader
             title="Verification accuracy"
             hint="Labelled events in the last 200 checks"
             action={
@@ -263,7 +292,7 @@ export default function OverviewScreen() {
             <View style={{ padding: space(5), alignItems: "center", gap: space(1) }}>
               <Text style={{ color: colors.muted, fontSize: 13 }}>No events yet.</Text>
               <Text style={{ color: colors.subtle, fontSize: 12 }}>
-                Trigger the PIR sensor to capture the first check.
+                Trigger a capture to record the first face check.
               </Text>
             </View>
           ) : (

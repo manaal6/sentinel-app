@@ -457,7 +457,7 @@ export default function Events() {
             description={
               filtered
                 ? "Try another result, clear the search, or widen the range."
-                : "Events appear when the PIR sensor triggers a capture. Trigger the unit to see the first one."
+                : "Events appear when a face check is triggered. Trigger a capture to see the first one."
             }
             action={
               filtered ? (

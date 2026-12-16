@@ -14,6 +14,7 @@ from ..deps import verify_device_key
 from ..face_engine import FaceError
 from ..face_engine import recognize as run_recognize
 from ..limits import rate_limit
+from ..live_registry import get_local_ip, set_local_ip
 from ..models import Command, DeviceHeartbeat, Event
 from ..push import send_alert
 from ..schemas import CommandAck, HeartbeatIn, RecognizeResponse
@@ -163,6 +164,11 @@ async def heartbeat(
         device.uptime_s = payload.uptime_s
     if payload.armed is not None:
         device.armed = payload.armed
+    if payload.local_ip:
+        ip = payload.local_ip.strip()
+        parts = ip.split(".")
+        if len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
+            set_local_ip(device.device_id, ip)
 
     db.add(
         DeviceHeartbeat(
@@ -183,6 +189,7 @@ async def heartbeat(
             "rssi": device.rssi,
             "free_heap": device.free_heap,
             "uptime_s": device.uptime_s,
+            "local_ip": get_local_ip(device.device_id),
         }
     )
     return {"ok": True}

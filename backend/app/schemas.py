@@ -148,6 +148,7 @@ class HeartbeatIn(BaseModel):
     free_heap: int | None = None
     uptime_s: int | None = None
     armed: bool | None = None
+    local_ip: str | None = None
 
 
 class DeviceStatusOut(BaseModel):
@@ -160,6 +161,7 @@ class DeviceStatusOut(BaseModel):
     uptime_s: int | None
     last_seen: datetime | None
     enrolled_count: int
+    local_ip: str | None = None
 
 
 class HealthPoint(BaseModel):

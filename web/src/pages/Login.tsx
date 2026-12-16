@@ -6,7 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { errorText } from "../lib/errors";
 
 const SIGNAL_PATH = [
-  ["01", "PIR sensor", "Motion trigger · PA0 EXTI"],
+  ["01", "Capture trigger", "Command from console or app"],
   ["02", "STM32F103", "Alarm logic + LEDs · offline safe"],
   ["03", "ESP32-CAM", "Frame capture · UART bridge"],
   ["04", "Sentinel backend", "Face verify · history · alerts"],

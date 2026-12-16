@@ -9,6 +9,7 @@ from ..audit import log_audit
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_user, require_owner
+from ..live_registry import get_local_ip
 from ..models import Command, Device, DeviceHeartbeat, Face, User
 from ..schemas import CommandCreate, CommandOut, DeviceStatusOut, HealthPoint
 
@@ -41,6 +42,7 @@ def _status(db: Session, device: Device) -> DeviceStatusOut:
         uptime_s=device.uptime_s,
         last_seen=device.last_seen,
         enrolled_count=count,
+        local_ip=get_local_ip(device.device_id),
     )
 
 

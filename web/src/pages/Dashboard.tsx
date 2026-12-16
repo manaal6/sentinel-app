@@ -278,6 +278,9 @@ export default function Dashboard() {
   };
 
   const deviceError = statusQuery.isError ? errMessage(statusQuery.error) : null;
+  const cameraUrl = status?.local_ip ? `http://${status.local_ip}/` : null;
+  const canEmbedStream =
+    typeof window !== "undefined" && window.location.protocol === "http:";
 
   return (
     <div className="space-y-5">
@@ -313,6 +316,58 @@ export default function Dashboard() {
           {notice.text}
         </p>
       ) : null}
+
+      <Card>
+        <CardHeader
+          title="Live camera"
+          hint={status?.local_ip ? `Camera at ${status.local_ip}` : "Camera address not reported yet"}
+          action={
+            cameraUrl ? (
+              <a
+                href={cameraUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm font-semibold text-teal-600 hover:underline dark:text-teal-500"
+              >
+                Open camera page
+              </a>
+            ) : null
+          }
+        />
+        <div className="p-5">
+          {cameraUrl ? (
+            canEmbedStream ? (
+              <img
+                src={`${cameraUrl}stream`}
+                alt="Live camera stream"
+                className="w-full rounded-md border border-line bg-black"
+              />
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-muted">
+                  The camera streams on your local Wi-Fi at{" "}
+                  <span className="mono text-text">{status?.local_ip}</span>. Browsers block an
+                  HTTP stream inside this HTTPS console, so use the camera page to watch live and
+                  adjust brightness, contrast, and saturation.
+                </p>
+                <a
+                  href={cameraUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center justify-center rounded-md bg-teal-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
+                >
+                  Watch live camera
+                </a>
+              </div>
+            )
+          ) : (
+            <p className="text-sm text-muted">
+              The camera reports its address with every heartbeat (30 s). If it never appears, the
+              ESP32 needs the updated firmware.
+            </p>
+          )}
+        </div>
+      </Card>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
@@ -513,7 +568,7 @@ export default function Dashboard() {
             <EmptyState
               icon={Activity}
               title="No events yet"
-              description="Events appear when the PIR triggers a face check. Wave in front of the sensor to test the unit."
+              description="Events appear when a face check is triggered from device control. Show a face to the camera to test the unit."
             />
           )}
         </Card>

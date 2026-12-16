@@ -173,7 +173,7 @@ export default function EventsScreen() {
                   description={
                     filtered
                       ? "Try another result or clear the search."
-                      : "Events appear when the PIR sensor triggers a capture."
+                      : "Events appear when a face check is triggered."
                   }
                   action={filtered ? <Button label="Clear filters" onPress={reset} /> : undefined}
                 />

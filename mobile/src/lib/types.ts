@@ -29,6 +29,7 @@ export type DeviceStatus = {
   uptime_s: number | null;
   last_seen: string | null;
   enrolled_count: number;
+  local_ip: string | null;
 };
 
 export type EventItem = {

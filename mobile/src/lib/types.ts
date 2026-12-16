@@ -81,7 +81,7 @@ export type TestResultsSummary = {
   rows: TestResultRow[];
 };
 
-export type CommandName = "ARM" | "DISARM" | "SILENCE" | "CLEAR";
+export type CommandName = "ARM" | "DISARM" | "SILENCE" | "CLEAR" | "SNAP";
 
 export type WsEvent = {
   type: "event";

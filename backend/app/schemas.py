@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 ROLES = {"owner", "viewer"}
 RESULTS = {"KNOWN", "UNKNOWN", "NOFACE"}
-COMMANDS = {"ARM", "DISARM", "SILENCE", "CLEAR"}
+COMMANDS = {"ARM", "DISARM", "SILENCE", "CLEAR", "SNAP"}
 
 
 # ── Auth ────────────────────────────────────────────────────

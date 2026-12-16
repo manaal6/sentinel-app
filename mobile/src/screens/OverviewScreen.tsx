@@ -191,6 +191,16 @@ export default function OverviewScreen() {
                     />
                   </View>
                 ) : null}
+                {isOwner ? (
+                  <Button
+                    label="Capture now"
+                    variant="secondary"
+                    icon="camera"
+                    disabled={command.isPending}
+                    loading={command.isPending && command.variables === "SNAP"}
+                    onPress={() => send("SNAP")}
+                  />
+                ) : null}
                 {command.isError ? (
                   <Text style={{ color: colors.alarm, fontSize: 12 }}>
                     {command.error instanceof Error ? command.error.message : "Command failed."}

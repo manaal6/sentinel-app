@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   BellOff,
+  Camera,
   CheckCircle2,
   RefreshCw,
   ScanFace,
@@ -430,6 +431,14 @@ export default function Dashboard() {
                       onClick={() => void sendCommand("DISARM")}
                     >
                       Disarm
+                    </Button>
+                    <Button
+                      icon={Camera}
+                      loading={busyCommand === "SNAP"}
+                      disabled={busyCommand !== null}
+                      onClick={() => void sendCommand("SNAP")}
+                    >
+                      Capture now
                     </Button>
                     <Button
                       icon={BellOff}

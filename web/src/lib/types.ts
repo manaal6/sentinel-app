@@ -2,7 +2,7 @@ export type Role = "owner" | "viewer";
 
 export type EventResult = "KNOWN" | "UNKNOWN" | "NOFACE";
 
-export type CommandName = "ARM" | "DISARM" | "SILENCE" | "CLEAR";
+export type CommandName = "ARM" | "DISARM" | "SILENCE" | "CLEAR" | "SNAP";
 
 export interface AuthTokens {
   access_token: string;

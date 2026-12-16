@@ -283,4 +283,5 @@ export const commandLabels: Record<CommandName, string> = {
   DISARM: "Disarm",
   SILENCE: "Silence",
   CLEAR: "Clear faces",
+  SNAP: "Capture now",
 };

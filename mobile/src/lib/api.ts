@@ -130,25 +130,35 @@ export const api = {
     }),
 
   faces: () => request<Face[]>("/api/v1/faces"),
-  uploadFace: async (name: string, uri: string, mimeType: string): Promise<{ id: number; name: string }> => {
-    let file: string | Blob;
-    if (Platform.OS === "web") {
-      const response = await fetch(uri);
-      if (!response.ok) throw new ApiError("Could not read the selected photo.", response.status);
-      const blob = await response.blob();
-      file = new File([blob], mimeType.includes("png") ? "face.png" : "face.jpg", {
-        type: blob.type || mimeType,
-      });
-    } else {
-      file = {
-        uri,
-        name: mimeType.includes("png") ? "face.png" : "face.jpg",
-        type: mimeType,
-      } as unknown as Blob;
-    }
+  uploadFace: async (
+    name: string,
+    image: { uri: string; mimeType: string; base64?: string | null },
+  ): Promise<{ id: number; name: string }> => {
     const form = new FormData();
     form.append("name", name);
-    form.append("file", file);
+    if (Platform.OS === "web") {
+      const response = await fetch(image.uri);
+      if (!response.ok) throw new ApiError("Could not read the selected photo.", response.status);
+      const blob = await response.blob();
+      const type = blob.type || image.mimeType;
+      form.append("file", new File([blob], type.includes("png") ? "face.png" : "face.jpg", { type }));
+    } else {
+      if (!image.base64) throw new ApiError("Could not read the selected photo. Pick it again.", 0);
+      const bytes = decodeBase64(image.base64);
+      const isPng =
+        bytes.length > 4 &&
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47;
+      const type = isPng ? "image/png" : "image/jpeg";
+      const file = {
+        name: isPng ? "face.png" : "face.jpg",
+        type,
+        bytes: async () => bytes,
+      };
+      form.append("file", file as unknown as Blob);
+    }
     return request<{ id: number; name: string }>("/api/v1/faces/upload", { method: "POST", body: form });
   },
   deleteFace: (id: number) =>
@@ -158,6 +168,27 @@ export const api = {
   testResults: (limit = 200) =>
     request<TestResultsSummary>(`/api/v1/test-results?limit=${limit}`),
 };
+
+const B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function decodeBase64(input: string): Uint8Array {
+  const clean = input.replace(/[^A-Za-z0-9+/]/g, "");
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4) + 3);
+  let buffer = 0;
+  let bits = 0;
+  let index = 0;
+  for (let i = 0; i < clean.length; i++) {
+    const value = B64_CHARS.indexOf(clean[i]);
+    if (value < 0) continue;
+    buffer = (buffer << 6) | value;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out[index++] = (buffer >> bits) & 0xff;
+    }
+  }
+  return out.subarray(0, index);
+}
 
 export function authImageHeaders(): Record<string, string> {
   const token = getSession()?.access_token;

@@ -24,7 +24,7 @@ import { useAuth } from "../lib/auth";
 import { formatPktShort } from "../lib/format";
 import { useAppTheme } from "../theme";
 
-type Picked = { uri: string; mimeType: string };
+type Picked = { uri: string; mimeType: string; base64: string | null };
 
 export default function FacesScreen() {
   const { colors, space, radius } = useAppTheme();
@@ -50,19 +50,20 @@ export default function FacesScreen() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
+      base64: true,
     });
     if (!result.canceled && result.assets[0]) {
       const asset = result.assets[0];
       const mimeType =
         asset.mimeType ?? (asset.uri.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg");
-      setPicked({ uri: asset.uri, mimeType });
+      setPicked({ uri: asset.uri, mimeType, base64: asset.base64 ?? null });
     }
   };
 
   const enroll = useMutation({
     mutationFn: () => {
       if (!picked) throw new Error("Choose a photo first.");
-      return api.uploadFace(name.trim(), picked.uri, picked.mimeType);
+      return api.uploadFace(name.trim(), picked);
     },
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ["faces"] });

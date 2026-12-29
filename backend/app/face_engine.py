@@ -165,13 +165,16 @@ def recognize(db: Session, image_bytes: bytes) -> tuple[str, str | None, float |
     known = np.array(enrolled, dtype=np.float64)
     probe = np.array(encodings, dtype=np.float64)
     distances = np.linalg.norm(known[:, None, :] - probe[None, :, :], axis=2)
-    best = distances.min(axis=0)
-    idx = int(best.argmin())
-    confidence = round(max(0.0, min(1.0, 1.0 - float(best[idx]))), 4)
+    enrolled_idx = distances.argmin(axis=0)  # best enrolled face per probe
+    best_distance = distances[enrolled_idx, np.arange(distances.shape[1])]
+    probe_idx = int(best_distance.argmin())
+    matched = int(enrolled_idx[probe_idx])
+    distance = float(best_distance[probe_idx])
+    confidence = round(max(0.0, min(1.0, 1.0 - distance)), 4)
 
     tolerance = get_settings().face_tolerance
-    if float(best[idx]) <= tolerance:
-        return RESULT_KNOWN, names[idx], confidence
+    if distance <= tolerance:
+        return RESULT_KNOWN, names[matched], confidence
     return RESULT_UNKNOWN, None, confidence
 
 
@@ -186,6 +189,13 @@ def compute_encoding(image_bytes: bytes) -> list[float]:
     try:
         image = face_recognition.load_image_file(io.BytesIO(data))
         locations = _haar_locations(data) or face_recognition.face_locations(image)
+        if locations:
+            locations = [
+                max(
+                    locations,
+                    key=lambda box: max(0, box[2] - box[0]) * max(0, box[1] - box[3]),
+                )
+            ]
         encodings = face_recognition.face_encodings(image, locations) if locations else []
     except Exception as exc:
         raise FaceError(f"could not decode image: {exc}") from exc

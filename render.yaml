@@ -19,7 +19,7 @@ services:
       - key: FACE_ENGINE
         value: real
       - key: FACE_TOLERANCE
-        value: "0.45"
+        value: "0.48"
       - key: MEDIA_STORAGE
         value: db
       - key: JWT_SECRET

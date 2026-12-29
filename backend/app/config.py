@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     media_storage: str = "disk"  # disk | db
 
     face_engine: str = "auto"  # auto | real | stub
-    face_tolerance: float = 0.5
+    face_tolerance: float = 0.45
     face_stub_result: str = "NOFACE"
 
     fcm_credentials: str = ""

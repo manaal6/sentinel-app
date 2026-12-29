@@ -103,6 +103,28 @@ def _haar_locations(image_bytes: bytes) -> list[tuple[int, int, int, int]]:
     return boxes
 
 
+def _shrink(image_bytes: bytes, max_side: int = 800) -> bytes:
+    """Downscale large photos before detection/encoding to keep memory low."""
+    try:
+        from PIL import Image  # type: ignore
+    except Exception:
+        return image_bytes
+    try:
+        img = Image.open(io.BytesIO(image_bytes))
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        w, h = img.size
+        if max(w, h) <= max_side:
+            return image_bytes
+        scale = max_side / float(max(w, h))
+        img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.BILINEAR)
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=90)
+        return out.getvalue()
+    except Exception:
+        return image_bytes
+
+
 def _load_enrolled(db: Session) -> tuple[list[str], list[list[float]]]:
     names: list[str] = []
     encodings: list[list[float]] = []
@@ -125,9 +147,10 @@ def recognize(db: Session, image_bytes: bytes) -> tuple[str, str | None, float |
     import face_recognition  # type: ignore
     import numpy as np  # type: ignore
 
+    data = _shrink(image_bytes)
     try:
-        image = face_recognition.load_image_file(io.BytesIO(image_bytes))
-        locations = _haar_locations(image_bytes) or face_recognition.face_locations(image)
+        image = face_recognition.load_image_file(io.BytesIO(data))
+        locations = _haar_locations(data) or face_recognition.face_locations(image)
         encodings = face_recognition.face_encodings(image, locations) if locations else []
     except Exception as exc:
         raise FaceError(f"could not decode image: {exc}") from exc
@@ -159,9 +182,10 @@ def compute_encoding(image_bytes: bytes) -> list[float]:
 
     import face_recognition  # type: ignore
 
+    data = _shrink(image_bytes)
     try:
-        image = face_recognition.load_image_file(io.BytesIO(image_bytes))
-        locations = _haar_locations(image_bytes) or face_recognition.face_locations(image)
+        image = face_recognition.load_image_file(io.BytesIO(data))
+        locations = _haar_locations(data) or face_recognition.face_locations(image)
         encodings = face_recognition.face_encodings(image, locations) if locations else []
     except Exception as exc:
         raise FaceError(f"could not decode image: {exc}") from exc

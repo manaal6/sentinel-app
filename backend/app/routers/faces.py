@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 
@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from ..audit import log_audit
 from ..database import get_db
 from ..deps import get_current_user, require_owner, verify_device_key
-from ..face_engine import FaceError, compute_encoding
+from ..face_engine import FaceError, compute_encodings
 from ..models import Face, User
 from ..schemas import FaceEnrollResponse, FaceOut
 from ..storage import delete_media, media_response, save_face_image
@@ -53,7 +53,7 @@ async def upload_face(
         raise HTTPException(status_code=400, detail="empty image")
 
     try:
-        encoding = await run_in_threadpool(compute_encoding, data)
+        encoding = await run_in_threadpool(compute_encodings, data)
     except FaceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -116,7 +116,7 @@ async def clear_faces(
     await manager.broadcast({"type": "faces_changed", "count": 0})
 
 
-# ── Device-authenticated endpoints (called by the ESP32-CAM) ──
+# â”€â”€ Device-authenticated endpoints (called by the ESP32-CAM) â”€â”€
 @router.post("/enroll", response_model=FaceEnrollResponse, status_code=status.HTTP_201_CREATED)
 async def device_enroll(
     request: Request,
@@ -133,7 +133,7 @@ async def device_enroll(
         raise HTTPException(status_code=400, detail="empty image")
 
     try:
-        encoding = await run_in_threadpool(compute_encoding, data)
+        encoding = await run_in_threadpool(compute_encodings, data)
     except FaceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

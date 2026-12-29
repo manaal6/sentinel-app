@@ -133,8 +133,15 @@ def _load_enrolled(db: Session) -> tuple[list[str], list[list[float]]]:
             vec = json.loads(face.encoding)
         except (ValueError, TypeError):
             continue
-        if isinstance(vec, list) and vec:
-            encodings.append(vec)
+        if not isinstance(vec, list) or not vec:
+            continue
+        if isinstance(vec[0], (list, tuple)):
+            for item in vec:
+                if isinstance(item, list) and len(item) == 128:
+                    encodings.append([float(v) for v in item])
+                    names.append(face.name)
+        elif len(vec) == 128:
+            encodings.append([float(v) for v in vec])
             names.append(face.name)
     return names, encodings
 
@@ -165,16 +172,28 @@ def recognize(db: Session, image_bytes: bytes) -> tuple[str, str | None, float |
     known = np.array(enrolled, dtype=np.float64)
     probe = np.array(encodings, dtype=np.float64)
     distances = np.linalg.norm(known[:, None, :] - probe[None, :, :], axis=2)
-    enrolled_idx = distances.argmin(axis=0)  # best enrolled face per probe
-    best_distance = distances[enrolled_idx, np.arange(distances.shape[1])]
-    probe_idx = int(best_distance.argmin())
-    matched = int(enrolled_idx[probe_idx])
-    distance = float(best_distance[probe_idx])
-    confidence = round(max(0.0, min(1.0, 1.0 - distance)), 4)
 
-    tolerance = get_settings().face_tolerance
-    if distance <= tolerance:
-        return RESULT_KNOWN, names[matched], confidence
+    best_name = None
+    distance = 9.0
+    second_distance = 9.0
+    for p in range(distances.shape[1]):
+        per_person: dict[str, float] = {}
+        for i, name in enumerate(names):
+            d = float(distances[i, p])
+            if name not in per_person or d < per_person[name]:
+                per_person[name] = d
+        ranked = sorted(per_person.items(), key=lambda kv: kv[1])
+        top_name, top_distance = ranked[0]
+        runner_up = ranked[1][1] if len(ranked) > 1 else 9.0
+        if top_distance < distance:
+            best_name, distance, second_distance = top_name, top_distance, runner_up
+
+    confidence = round(max(0.0, min(1.0, 1.0 - distance)), 4)
+    settings = get_settings()
+    tolerance = settings.face_tolerance
+    margin = settings.face_margin
+    if best_name is not None and distance <= tolerance and (second_distance - distance) >= margin:
+        return RESULT_KNOWN, best_name, confidence
     return RESULT_UNKNOWN, None, confidence
 
 
@@ -203,3 +222,96 @@ def compute_encoding(image_bytes: bytes) -> list[float]:
     if not encodings:
         raise FaceError("no face detected in enrollment image")
     return [float(v) for v in encodings[0]]
+
+
+def _largest_location(locations: list[tuple[int, int, int, int]]) -> list[tuple[int, int, int, int]]:
+    return [
+        max(locations, key=lambda box: max(0, box[2] - box[0]) * max(0, box[1] - box[3]))
+    ]
+
+
+def _degraded_variants(rgb) -> list[object]:
+    """Camera-like degraded copies of an enrollment photo.
+
+    ESP32-CAM night frames are small, dark and soft. Encoding degraded copies
+    of the clean enrollment photo bridges that gap so dim probes match.
+    """
+    try:
+        import cv2  # type: ignore
+        import numpy as np  # type: ignore
+        from PIL import Image  # type: ignore
+    except Exception:
+        return []
+
+    variants = []
+    h, w = rgb.shape[:2]
+    for width, gamma, blur, quality in (
+        (135, 2.4, 1.2, 35),
+        (200, 1.9, 1.0, 50),
+        (300, 1.6, 1.6, 60),
+    ):
+        try:
+            nh = max(1, int(h * width / float(w)))
+            small = cv2.resize(rgb, (width, nh), interpolation=cv2.INTER_AREA)
+            f = np.power(small.astype("float32") / 255.0, gamma)
+            small = (f * 255.0).astype("uint8")
+            small = cv2.GaussianBlur(small, (0, 0), blur)
+            ok, buf = cv2.imencode(
+                ".jpg",
+                cv2.cvtColor(small, cv2.COLOR_RGB2BGR),
+                [int(cv2.IMWRITE_JPEG_QUALITY), quality],
+            )
+            if ok:
+                variants.append(np.array(Image.open(io.BytesIO(buf.tobytes())).convert("RGB")))
+        except Exception:
+            continue
+    return variants
+
+
+def compute_encodings(image_bytes: bytes) -> list[list[float]]:
+    """Return encodings for enrollment: clean photo + degraded camera-like variants."""
+    if mode() == "stub":
+        return [[0.0] * 128]
+
+    import face_recognition  # type: ignore
+
+    data = _shrink(image_bytes)
+    try:
+        image = face_recognition.load_image_file(io.BytesIO(data))
+    except Exception as exc:
+        raise FaceError(f"could not decode image: {exc}") from exc
+
+    try:
+        locations = _haar_locations(data) or face_recognition.face_locations(image)
+    except Exception as exc:
+        raise FaceError(f"could not decode image: {exc}") from exc
+    if not locations:
+        raise FaceError("no face detected in enrollment image")
+
+    results: list[list[float]] = []
+    try:
+        encs = face_recognition.face_encodings(image, _largest_location(locations))
+        if encs:
+            results.append([float(v) for v in encs[0]])
+    except Exception as exc:
+        raise FaceError(f"could not decode image: {exc}") from exc
+
+    for variant in _degraded_variants(image):
+        try:
+            variant_bytes = io.BytesIO()
+            from PIL import Image  # type: ignore
+
+            Image.fromarray(variant).save(variant_bytes, format="JPEG", quality=90)
+            raw = variant_bytes.getvalue()
+            v_locations = _haar_locations(raw) or face_recognition.face_locations(variant)
+            if not v_locations:
+                continue
+            encs = face_recognition.face_encodings(variant, _largest_location(v_locations))
+            if encs:
+                results.append([float(v) for v in encs[0]])
+        except Exception:
+            continue
+
+    if not results:
+        raise FaceError("no face detected in enrollment image")
+    return results

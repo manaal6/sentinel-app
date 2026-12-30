@@ -7,7 +7,7 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://telescope-librarian-precise-toll.trycloudflare.com"
+        "EXPO_PUBLIC_API_URL": "https://sentinel-m6-api.onrender.com"
       },
       "android": {
         "buildType": "apk"

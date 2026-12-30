@@ -16,7 +16,9 @@ Author: **Manaal Pervaiz (BSES A)** · 30 December 2026.
 | --- | --- |
 | Web console | https://sentinel-m6-console.onrender.com |
 | Backend API (Swagger docs) | https://sentinel-m6-api.onrender.com/docs |
+| Demonstration video (YouTube) | https://www.youtube.com/watch?v=wzs7NoccWAk |
 | Demonstration video (2 min 35 s, 1080p) | [docs/media/sentinel_showcase_v7_1080p.mp4](docs/media/sentinel_showcase_v7_1080p.mp4) |
+| Demonstration video (Google Drive) | https://drive.google.com/file/d/128uY5Tb18bFyWadcQ_2DB3FUpZjMZoSX/view |
 | Project report (PDF) | [docs/report/Sentinel_Project_Report.pdf](docs/report/Sentinel_Project_Report.pdf) |
 | Project report (DOCX) | [docs/report/Sentinel_Project_Report.docx](docs/report/Sentinel_Project_Report.docx) |
 
